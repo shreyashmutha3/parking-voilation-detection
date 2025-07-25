@@ -35,7 +35,12 @@ import platform
 import sys
 from pathlib import Path
 
+
 import torch
+import serial
+
+screenshot_directory = r"C:/Documents/yolov5/screenshot"
+os.makedirs(screenshot_directory, exist_ok=True)  # Creates the directory if it doesn't exist
 
 FILE = Path(__file__).resolve()
 ROOT = FILE.parents[0]  # YOLOv5 root directory
@@ -64,7 +69,25 @@ from utils.general import (
     xyxy2xywh,
 )
 from utils.torch_utils import select_device, smart_inference_mode
+ARDUINO_PORT = 'COM8'  
+ARDUINO_BAUDRATE = 9600  
 
+# Open serial connection to Arduino
+arduino = serial.Serial(port=ARDUINO_PORT, baudrate=ARDUINO_BAUDRATE, timeout=0.1)
+
+#def send_signal_to_arduino():
+    # """Function to send signal to Arduino"""
+    #arduino.write(b'1')  # Send integer 1 to Arduino
+
+def getValues():
+    arduino.write(b'g')
+    arduinoData = arduino.readline ().decode('ascii')
+    return arduinoData
+
+# while True:
+    # userInput = input('get data point?')
+    # if userInput == 'y':
+    #    # print(getValues())
 
 @smart_inference_mode()
 def run(
@@ -205,6 +228,12 @@ def run(
                     label = names[c] if hide_conf else f"{names[c]}"
                     confidence = float(conf)
                     confidence_str = f"{confidence:.2f}"
+
+                    if int(cls) == 2:
+                        screenshot_path = os.path.join(screenshot_directory, f"screenshot_{p.stem}.jpg")
+                        cv2.imwrite(screenshot_path, im0)
+                        print(f"Screenshot taken for detected car and saved at {screenshot_path}.")
+                        print(getValues())
 
                     if save_csv:
                         write_to_csv(p.name, label, confidence_str)
